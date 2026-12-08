@@ -1,26 +1,35 @@
-# ✓ Tasks — a multi-user to-do app that teaches four technologies
+# ✓ Tasks
 
-A complete, working to-do application built to teach **Docker, Go,
-PostgreSQL, and Observability** end-to-end — not as slides, but as a real
-system you can run, break, query, and watch.
+A multi-user to-do application with accounts, priorities, due dates, and
+filtering — built with Go, PostgreSQL, Docker, Prometheus, and Grafana.
 
 **Register → log in → create tasks → sort by priority → filter by date →
-complete, edit, delete** — with every layer of the stack underneath it open
-for study.
+complete, edit, delete.** Every user sees only their own tasks.
 
-## The four chapters (your course)
+## Features
 
-| # | Technology | Chapter | Hands-on highlight |
-|---|---|---|---|
-| 1 | **Docker** | [docs/01-docker.md](docs/01-docker.md) | Prove layer caching; break the DB and watch healthchecks react |
-| 2 | **Go** | [docs/02-go.md](docs/02-go.md) | Trace one request through the middleware chain; add an endpoint |
-| 3 | **PostgreSQL** | [docs/03-postgres.md](docs/03-postgres.md) | `EXPLAIN ANALYZE` with/without the index; violate constraints on purpose |
-| 4 | **Observability** | [docs/04-observability.md](docs/04-observability.md) | PromQL queries, structured-log debugging, fire a real alert |
+- **Accounts** — register, login, logout; bcrypt-hashed passwords;
+  server-side sessions stored in PostgreSQL
+- **Tasks** — create, edit, delete, complete/uncomplete (toggle)
+- **Priorities** — Low / Medium / High / Urgent (1–4), ordered numerically
+- **Dates** — optional due date & time, filter by a date range,
+  sort by priority, due date, creation time, or title
+- **Multi-user isolation** — every query is scoped to the logged-in user;
+  another user's task ID returns 404
+- **Validation** — per-field error messages (`422`) and a consistent JSON
+  error envelope across the API
+- **Observability** — structured JSON logs with request IDs, Prometheus
+  metrics (RED), alert rules, and a provisioned Grafana dashboard
 
-Each chapter ends with a checklist. Code comments throughout the repo point
-back to the chapter that explains them.
+## Tech stack
 
----
+| Layer | Technology |
+|---|---|
+| Backend | Go 1.27, stdlib `net/http` (Go 1.22 routing), no framework |
+| Database | PostgreSQL 16, `database/sql` + pgx driver, SQL migrations |
+| Frontend | Hand-written HTML + CSS + vanilla JS, embedded in the binary |
+| Packaging | Docker, multi-stage build, Docker Compose (4 services) |
+| Metrics | Prometheus + Grafana + alert rules |
 
 ## Quick start
 
@@ -39,12 +48,12 @@ docker compose ps          # all four services should be (healthy)
 
 | Service | URL | Credentials |
 |---|---|---|
-| **App** | http://localhost:8080 | register a new account, or use `bob` / `password123` |
+| **App** | http://localhost:8080 | register a new account |
 | **Prometheus** | http://localhost:9090 | — |
 | **Grafana** | http://localhost:3000 | `admin` / `admin` |
 
-That's it. The app applies its 2 migrations on boot, Prometheus starts
-scraping `/metrics` within 10 seconds, and the Grafana dashboard
+The app applies its migrations on boot, Prometheus starts scraping
+`/metrics` within 10 seconds, and the Grafana dashboard
 (**"RED dashboard — todo-app"**) is provisioned automatically.
 
 ### Stop
@@ -110,21 +119,20 @@ internal/metrics/  Prometheus metrics (RED)
 migrations/        0001_init.sql, 0002_sessions.sql  (embedded)
 web/               index/login/register + css/js      (embedded)
 deployments/       prometheus config+alerts, grafana provisioning
-docs/              the four chapters
 ```
 
-**Key design decisions** (each explained in its chapter):
+**Key design decisions:**
 
 - **Go stdlib only** — `net/http` with Go 1.22 method routing; no web framework.
 - **`database/sql` + pgx** — hand-written SQL, no ORM; placeholders for
-  values, whitelists for identifiers.
+  values, whitelists for identifiers (SQL-injection safe).
 - **Server-side sessions** in Postgres — hashed tokens in an `HttpOnly`
   cookie, not JWTs.
 - **Embedded frontend** — `//go:embed` compiles HTML/CSS/JS into the binary;
   the container ships one file.
 - **Multi-stage Docker build** — ~15MB final image, non-root user.
-- **RED metrics + structured logs** — the two observability pillars,
-  provisioned dashboards and four alert rules included.
+- **RED metrics + structured logs** — request/error/duration metrics with
+  dashboards and alert rules included.
 
 ---
 
@@ -171,22 +179,25 @@ Invoke-RestMethod http://localhost:8080/api/auth/login -Method Post `
 
 ```powershell
 go vet ./...          # static analysis
-go test ./...         # unit tests (7 tests, no database needed)
+go test ./...         # unit tests (no database needed — in-memory fakes)
 gofmt -w .            # format before committing
 docker compose up -d --build app     # rebuild & restart ONLY the app
 ```
 
-Tests use `httptest` + in-memory fakes — see
-[docs/02-go.md](docs/02-go.md) Exercise 4.
+Tests use `httptest` + in-memory fakes, so the HTTP layer runs without a
+database. Open `internal/httpapi/httpapi_test.go` for examples of
+table-driven tests.
 
----
+## Configuration
 
-## Where to start reading?
+Environment variables (see `.env.example` and `docker-compose.yml`):
 
-1. [docs/01-docker.md](docs/01-docker.md) — how this thing ships.
-2. [docs/02-go.md](docs/02-go.md) — how a request flows through the code.
-3. [docs/03-postgres.md](docs/03-postgres.md) — how the data is shaped and indexed.
-4. [docs/04-observability.md](docs/04-observability.md) — how you know what it's doing.
-
-Or just open <http://localhost:8080>, break something, and use the logs,
-metrics, and `EXPLAIN ANALYZE` to find out why. That's the course.
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATABASE_URL` | — | PostgreSQL connection string |
+| `ADDR` | `:8080` | HTTP listen address |
+| `ENV` | `development` | `production` = JSON logs |
+| `COOKIE_SECURE` | `false` | `true` only behind HTTPS |
+| `SESSION_TTL` | `168h` | session lifetime |
+| `DB_MAX_CONNS` | `20` | Go connection-pool size |
+| `SHUTDOWN_TIMEOUT` | `10s` | graceful-shutdown drain time |

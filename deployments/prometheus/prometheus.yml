@@ -19,7 +19,7 @@ global:
     env: local                # stamped onto every series: useful when
                               # comparing local vs staging vs production
 
-# Rule files: alerting rules live in alerting/ (see docs/04 for examples).
+# Rule files: alerting rules live in rules/ (see rules/alerts.yml).
 rule_files:
   - /etc/prometheus/rules/*.yml
 

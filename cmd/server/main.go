@@ -85,7 +85,7 @@ func main() {
 		WriteTimeout:      30 * time.Second,  // response must go out
 		IdleTimeout:       120 * time.Second, // keep-alive between requests
 		// ErrorLog defaults to stderr as plain text; route it to slog?
-		// (Exercise: implement log/slog's log.Logger adapter.)
+		// (TODO: implement log/slog's log.Logger adapter.)
 	}
 
 	// ListenAndServe BLOCKS, so run it in its own goroutine and report the

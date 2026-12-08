@@ -103,7 +103,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		// attacker enumerate registered emails. (The bcrypt comparison also
 		// costs ~250ms either way, so timing doesn't leak it either —
 		// deliberately: we could add a dummy hash compare for perfect
-		// uniformity, noted in docs/04 as an exercise.)
+		// uniformity.)
 		if !errors.Is(err, store.ErrNotFound) && err != nil {
 			s.log.Warn("login lookup failed", "err", err)
 		}

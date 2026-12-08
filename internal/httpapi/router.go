@@ -216,7 +216,7 @@ func (s *Server) page(name string) http.HandlerFunc {
 
 // cacheable adds a short max-age to fingerprinted-ish static assets.
 // NOTE: without content hashes in filenames, keep this SHORT (or use
-// no-cache and rely on ETags — see docs/01-docker.md, "static assets").
+// no-cache and rely on ETags).
 func cacheable(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "public, max-age=300")

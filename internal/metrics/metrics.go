@@ -6,7 +6,7 @@
 //  3. TRACES   one request's full journey          -> "WHERE is it slow?"
 //
 // This app implements 1 and 2 properly and exposes the extension point
-// for 3 (see docs/04-observability.md).
+// for 3.
 //
 // WHAT PROMETHEUS IS: it periodically SCRAPES an HTTP endpoint (/metrics)
 // that returns plain text, stores the numbers in a time-series DB, and
