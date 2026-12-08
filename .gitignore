@@ -1,0 +1,18 @@
+# Secrets — never commit
+.env
+
+# Build output
+bin/
+dist/
+*.exe
+*.test
+
+# Coverage & profiling
+*.out
+coverage.html
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

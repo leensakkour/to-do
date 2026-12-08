@@ -1,0 +1,41 @@
+# .dockerignore — files EXCLUDED from the build context.
+#
+# WHY IT MATTERS: `COPY . .` would otherwise drag in everything — .git
+# history (can be huge), local databases, editor files, and worst of all
+# secrets like .env. That bloats the image, breaks reproducibility, and can
+# LEAK CREDENTIALS into a shared image.
+#
+# Rule: your build context should contain exactly what the build needs,
+# nothing more.
+
+.git
+.gitignore
+
+# Build output (if `go build` was run on the host)
+bin/
+dist/
+*.exe
+
+# Local environment & secrets — NEVER inside an image
+.env
+.env.*
+!.env.example
+
+# Docker's own files (no recursive builds)
+Dockerfile
+docker-compose.yml
+
+# Docs and observability configs: the app binary doesn't need them
+docs/
+README.md
+deployments/
+
+# Runtime data (local testing)
+*.log
+*.out
+
+# Editor/OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,377 @@
+/* ============================================================================
+   style.css — modern CSS, no framework.
+   Techniques used (all worth learning):
+   • CSS custom properties (variables) → one place to retheme
+   • CSS Grid + Flexbox for layout
+   • prefers-color-scheme → automatic dark mode, zero JS
+   • clamp() → fluid typography without media queries
+   • :focus-visible → accessible keyboard focus, invisible to mouse users
+   • Transitions for state changes; @media (prefers-reduced-motion) for a11y
+   ========================================================================== */
+
+/* ---- 1. Design tokens ---------------------------------------------------- */
+:root {
+  /* Color (light theme) */
+  --bg:            #f4f6fb;
+  --surface:       #ffffff;
+  --surface-2:     #f0f2f8;
+  --text:          #16202e;
+  --text-muted:    #5c6b80;
+  --border:        #e2e7f0;
+  --accent:        #3b5bdb;
+  --accent-hover:  #3450c4;
+  --accent-soft:   #e7ecfd;
+
+  /* Priority palette — semantic colors reused by badges and dots */
+  --p-low:    #495057;
+  --p-medium: #1971c2;
+  --p-high:   #e8590c;
+  --p-urgent: #e03131;
+
+  --ok:       #2f9e44;
+  --danger:   #e03131;
+  --danger-hover:#c92a2a;
+
+  /* Shape & elevation */
+  --radius:    14px;
+  --radius-sm: 9px;
+  --shadow:    0 1px 2px rgba(16, 24, 40, .05), 0 8px 24px -12px rgba(16, 24, 40, .18);
+  --shadow-lg: 0 12px 40px -16px rgba(16, 24, 40, .35);
+
+  /* Typography — clamp(min, preferred, max): fluid without media queries */
+  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  --fs-sm: clamp(.8rem, .76rem + .2vw, .9rem);
+  --fs:    clamp(.95rem, .9rem + .3vw, 1.05rem);
+  --fs-lg: clamp(1.15rem, 1.05rem + .6vw, 1.4rem);
+}
+
+/* Dark theme: respond to the OS setting. No toggle JS needed. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:          #0f141d;
+    --surface:     #161d2a;
+    --surface-2:   #1d2637;
+    --text:        #e8edf6;
+    --text-muted:  #93a1b5;
+    --border:      #26324a;
+    --accent:      #5c7cfa;
+    --accent-hover:#748ffc;
+    --accent-soft: #1f2b4d;
+    --shadow:      0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px -12px rgba(0, 0, 0, .6);
+    --shadow-lg:   0 12px 40px -16px rgba(0, 0, 0, .8);
+  }
+}
+
+/* ---- 2. Base ------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: var(--fs);
+  line-height: 1.55;
+  color: var(--text);
+  background:
+    /* soft radial glows add depth without images */
+    radial-gradient(1200px 500px at 80% -10%, var(--accent-soft), transparent 60%),
+    var(--bg);
+  min-height: 100vh;
+}
+
+h1, h2, h3 { line-height: 1.25; margin: 0; font-weight: 650; }
+a { color: var(--accent); }
+a:hover { color: var(--accent-hover); }
+
+/* Keyboard-only focus ring: mouse clicks stay clean, keyboards stay usable. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app {
+  max-width: 1040px;
+  margin-inline: auto;
+  padding: 1.25rem clamp(1rem, 4vw, 2rem) 3rem;
+}
+
+/* ---- 3. Top bar ---------------------------------------------------------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .75rem 0 1.25rem;
+}
+.brand { display: flex; align-items: center; gap: .6rem; }
+.brand h1 { font-size: var(--fs-lg); letter-spacing: -.02em; }
+.brand-mark {
+  display: grid; place-items: center;
+  width: 2.1rem; height: 2.1rem;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff; font-weight: 800;
+  box-shadow: var(--shadow);
+}
+.brand-center { justify-content: center; margin-bottom: .25rem; }
+
+.userbox { display: flex; align-items: center; gap: .75rem; }
+.username {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  overflow: hidden; text-overflow: ellipsis; max-width: 14rem;
+}
+
+/* ---- 4. Panels & layout -------------------------------------------------- */
+.layout {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+}
+/* CSS Grid: the toolbar spans full width on mobile, sits beside the form
+   on wide screens — with ONE declaration, no breakpoint soup. */
+@media (min-width: 900px) {
+  .layout {
+    grid-template-columns: 1.4fr 1fr;
+    grid-template-areas:
+      "add    toolbar"
+      "list   list";
+  }
+  .layout > section:nth-child(1) { grid-area: add; }
+  .layout > section:nth-child(2) { grid-area: toolbar; }
+  .layout > section:nth-child(3) { grid-area: list; }
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.1rem 1.25rem 1.25rem;
+}
+.panel-title {
+  font-size: var(--fs-sm);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--text-muted);
+  margin-bottom: .9rem;
+}
+
+/* ---- 5. Forms ------------------------------------------------------------ */
+.field { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+.field > span { font-size: var(--fs-sm); color: var(--text-muted); }
+.field > span em { font-style: normal; opacity: .7; }
+
+input, select, textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: .55rem .7rem;
+  width: 100%;
+  transition: border-color .15s, box-shadow .15s;
+}
+input:hover, select:hover, textarea:hover { border-color: var(--text-muted); }
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+textarea { resize: vertical; }
+::placeholder { color: var(--text-muted); opacity: .75; }
+
+.err { color: var(--danger); font-size: var(--fs-sm); min-height: 1em; }
+
+.add-form {
+  display: grid;
+  gap: .8rem;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+.field-wide, .field-action { grid-column: 1 / -1; } /* full-width rows */
+.field-action { align-self: end; }
+
+/* ---- 6. Buttons ---------------------------------------------------------- */
+.btn {
+  font: inherit;
+  font-weight: 600;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: .55rem 1rem;
+  cursor: pointer;
+  transition: background .15s, transform .05s, box-shadow .15s;
+  white-space: nowrap;
+}
+.btn:active { transform: translateY(1px); }          /* tactile press */
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+
+.btn-primary { background: var(--accent); color: #fff; box-shadow: var(--shadow); }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+.btn-soft { background: var(--accent-soft); color: var(--accent); }
+.btn-soft:hover { filter: brightness(.97); }
+
+.btn-ghost { background: transparent; color: var(--text-muted); border-color: var(--border); }
+.btn-ghost:hover { background: var(--surface-2); color: var(--text); }
+
+.btn-danger-soft { background: transparent; color: var(--danger); border-color: var(--border); }
+.btn-danger-soft:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+.btn-block { width: 100%; }
+
+/* ---- 7. Toolbar ---------------------------------------------------------- */
+.toolbar {
+  display: grid;
+  gap: .8rem;
+  align-content: start;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.toolbar .field-action { grid-column: auto; align-self: end; }
+
+/* ---- 8. Task list -------------------------------------------------------- */
+.list-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 1rem; flex-wrap: wrap;
+}
+.stats { margin: 0 0 .9rem; color: var(--text-muted); font-size: var(--fs-sm); }
+
+.task-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
+
+.task {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: .25rem .85rem;
+  align-items: start;
+  padding: .85rem .95rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--border);
+  border-radius: var(--radius-sm);
+  animation: rise .18s ease-out;   /* new/updated cards fade in */
+  transition: opacity .2s, border-color .15s;
+}
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } }
+
+/* Priority stripe on the left edge */
+.task[data-priority="1"] { border-left-color: var(--p-low); }
+.task[data-priority="2"] { border-left-color: var(--p-medium); }
+.task[data-priority="3"] { border-left-color: var(--p-high); }
+.task[data-priority="4"] { border-left-color: var(--p-urgent); }
+
+.task.done { opacity: .62; }
+.task.done .task-title { text-decoration: line-through; }
+
+/* Custom checkbox: hide the native one, draw our own (still accessible —
+   the input remains in the DOM, focusable and screen-reader friendly). */
+.task-check { position: relative; display: grid; place-items: center; }
+.task-check input {
+  appearance: none; margin: 0;
+  width: 1.25rem; height: 1.25rem;
+  border: 2px solid var(--text-muted);
+  border-radius: 7px; cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.task-check input:checked { background: var(--ok); border-color: var(--ok); }
+.task-check input:checked::after {
+  content: "✓"; color: #fff; font-size: .85rem; font-weight: 800;
+}
+
+.task-main { min-width: 0; }
+.task-title { font-weight: 600; word-break: break-word; }
+.task-desc {
+  margin: .15rem 0 0; color: var(--text-muted);
+  font-size: var(--fs-sm); white-space: pre-wrap; word-break: break-word;
+}
+
+.task-meta {
+  display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem;
+  align-items: center; font-size: var(--fs-sm); color: var(--text-muted);
+}
+
+.badge {
+  padding: .1rem .5rem;
+  border-radius: 999px;
+  font-size: .75rem; font-weight: 700; letter-spacing: .03em;
+  color: #fff;
+}
+.badge[data-p="1"] { background: var(--p-low); }
+.badge[data-p="2"] { background: var(--p-medium); }
+.badge[data-p="3"] { background: var(--p-high); }
+.badge[data-p="4"] { background: var(--p-urgent); }
+
+.due { display: inline-flex; align-items: center; gap: .3rem; }
+.due.overdue { color: var(--danger); font-weight: 650; }
+.due.soon    { color: var(--p-high); font-weight: 650; }
+
+.task-actions { display: flex; gap: .35rem; }
+.task-actions .btn { padding: .3rem .6rem; font-size: var(--fs-sm); }
+
+/* Inline edit form */
+.edit-form {
+  grid-column: 1 / -1;
+  display: grid; gap: .7rem;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.edit-form .field-wide, .edit-form .edit-actions {
+  grid-column: 1 / -1;
+}
+.edit-actions { display: flex; gap: .5rem; justify-content: flex-end; }
+
+/* ---- 9. States: empty, loading, banner ---------------------------------- */
+.empty {
+  text-align: center; color: var(--text-muted);
+  padding: 2rem 1rem;
+}
+.empty-mark { font-size: 2.4rem; margin: 0 0 .3rem; }
+
+.loading { color: var(--text-muted); padding: 1rem 0; }
+.spinner {
+  display: inline-block; width: .9rem; height: .9rem;
+  border: 2px solid var(--border); border-top-color: var(--accent);
+  border-radius: 50%; animation: spin .7s linear infinite;
+  vertical-align: -2px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.banner {
+  margin-bottom: 1rem;
+  padding: .7rem 1rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+.banner.ok {
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+  border-color: var(--ok); color: var(--ok);
+}
+
+/* ---- 10. Auth pages ------------------------------------------------------ */
+.auth-body {
+  display: grid; place-items: center;
+  padding: 1.5rem 1rem;
+}
+.auth-card {
+  width: min(24rem, 100%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  padding: 2rem 1.75rem 1.5rem;
+}
+.auth-title { font-size: var(--fs-lg); text-align: center; margin-bottom: 1.25rem; }
+.auth-form { display: grid; gap: .9rem; }
+.auth-switch { text-align: center; margin: 1.1rem 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
+
+/* ---- 11. Footer & motion accessibility ---------------------------------- */
+.foot {
+  margin-top: 2rem; text-align: center;
+  color: var(--text-muted); font-size: var(--fs-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;  /* respect users who disable motion */
+    transition-duration: .01ms !important;
+  }
+}

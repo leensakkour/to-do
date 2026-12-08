@@ -1,0 +1,24 @@
+# ============================================================================
+# datasource.yml — PROVISIONING: Grafana's data source, as code.
+#
+# Without provisioning you'd click through the UI once per environment and
+# hope everyone typed the URL correctly. With it, `docker compose up`
+# delivers a fully configured Grafana — reproducible, reviewable in git,
+# and identical on every machine.
+# ============================================================================
+
+apiVersion: 1
+
+datasources:
+  - name: Prometheus       # must match what dashboards reference
+    uid: prometheus        # STABLE identifier — dashboards reference this
+    type: prometheus
+    access: proxy          # Grafana server queries Prometheus (avoids
+                           # browser CORS and keeps the URL internal)
+    url: http://prometheus:9090   # compose service DNS again
+    isDefault: true
+    editable: false        # config-as-code: don't let UI edits drift
+
+    # Prometheus 2.50+ has native histograms; harmless if unused.
+    jsonData:
+      timeInterval: 10s    # match scrape_interval so rate() windows align

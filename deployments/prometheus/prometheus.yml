@@ -1,0 +1,39 @@
+# ============================================================================
+# prometheus.yml — what Prometheus SCRAPES (polls) and how often.
+#
+# HOW THE METRICS PILLAR WORKS, END TO END:
+#   1. Our Go app exposes GET /metrics → plain text (Prometheus format)
+#   2. Prometheus calls that endpoint every 10s ("scrape")
+#   3. It stores each number as a time series:  name{labels} → (t, value)
+#   4. Grafana queries Prometheus (PromQL) and draws graphs
+#
+# NO agent, NO SDK push, NO sidecar: pull-based. The app only needs an
+# HTTP endpoint — dead simple, and Prometheus discovers failures itself
+# (a target that doesn't answer becomes "down", which is itself an alert).
+# ============================================================================
+
+global:
+  scrape_interval: 10s        # poll every 10s (the default is 1m)
+  scrape_timeout: 5s          # give up after 5s — must be < interval
+  external_labels:
+    env: local                # stamped onto every series: useful when
+                              # comparing local vs staging vs production
+
+# Rule files: alerting rules live in alerting/ (see docs/04 for examples).
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+scrape_configs:
+  # Our application.
+  - job_name: todo-app        # job label appears on every scraped series
+    metrics_path: /metrics    # the endpoint we expose
+    static_configs:
+      - targets: ['app:8080'] # compose-internal DNS name — NOT localhost!
+        labels:
+          service: todo
+
+  # Prometheus always scrapes ITSELF — dogfooding: its own metrics prove
+  # the monitoring system is alive (an unmonitored monitor is a blind spot).
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']

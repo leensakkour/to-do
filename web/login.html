@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Log in — Tasks</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>">
+</head>
+<body class="auth-body">
+  <main class="auth-card">
+    <div class="brand brand-center">
+      <span class="brand-mark">✓</span>
+      <h1>Tasks</h1>
+    </div>
+    <h2 class="auth-title">Welcome back</h2>
+
+    <div id="banner" class="banner" hidden role="alert"></div>
+
+    <form id="login-form" class="auth-form" novalidate>
+      <label class="field">
+        <span>Username or email</span>
+        <input type="text" name="login" autocomplete="username" required
+               placeholder="alice or alice@example.com">
+        <small class="err" data-for="login"></small>
+      </label>
+
+      <label class="field">
+        <span>Password</span>
+        <input type="password" name="password" autocomplete="current-password"
+               required placeholder="••••••••">
+        <small class="err" data-for="password"></small>
+      </label>
+
+      <button class="btn btn-primary btn-block" type="submit">Log in</button>
+    </form>
+
+    <p class="auth-switch">
+      No account yet? <a href="/register">Create one</a>
+    </p>
+  </main>
+
+  <script type="module" src="/static/js/auth.js"></script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tasks — your to-do list</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <!-- favicon as inline SVG: no extra request, scales perfectly -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>">
+</head>
+<body>
+  <div class="app">
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">✓</span>
+        <h1>Tasks</h1>
+      </div>
+      <div class="userbox">
+        <span id="username" class="username">…</span>
+        <button id="logout-btn" class="btn btn-ghost" type="button">Log out</button>
+      </div>
+    </header>
+
+    <!-- Global error/status banner. Hidden by default. -->
+    <div id="banner" class="banner" hidden role="alert"></div>
+
+    <main class="layout">
+
+      <!-- ── Add task ─────────────────────────────────────────── -->
+      <section class="panel" aria-labelledby="add-title">
+        <h2 id="add-title" class="panel-title">New task</h2>
+        <form id="add-form" class="add-form" novalidate>
+          <!-- novalidate: we validate in JS AND on the server.
+               Browser validation alone is trivially bypassed. -->
+
+          <label class="field field-wide">
+            <span>Title</span>
+            <input type="text" name="title" maxlength="200" required
+                   placeholder="What needs doing?" autocomplete="off">
+            <small class="err" data-for="title"></small>
+          </label>
+
+          <label class="field field-wide">
+            <span>Details <em>(optional)</em></span>
+            <textarea name="description" rows="2" maxlength="5000"
+                      placeholder="Notes, links, context…"></textarea>
+          </label>
+
+          <label class="field">
+            <span>Priority</span>
+            <!-- Values match the backend: 1=Low … 4=Urgent -->
+            <select name="priority">
+              <option value="1">Low</option>
+              <option value="2" selected>Medium</option>
+              <option value="3">High</option>
+              <option value="4">Urgent</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Due date &amp; time</span>
+            <!-- datetime-local gives a native picker; empty = no due date -->
+            <input type="datetime-local" name="due_at">
+          </label>
+
+          <div class="field field-action">
+            <button class="btn btn-primary" type="submit">Add task</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ── View controls ────────────────────────────────────── -->
+      <section class="panel toolbar" aria-label="View options">
+        <label class="field">
+          <span>Sort by</span>
+          <select id="sort">
+            <option value="priority" selected>Priority</option>
+            <option value="due_at">Due date</option>
+            <option value="created_at">Created</option>
+            <option value="title">Title</option>
+          </select>
+        </label>
+
+        <div class="field">
+          <span>Order</span>
+          <button id="order-btn" class="btn btn-soft" type="button"
+                  data-order="desc" aria-pressed="true">Descending ↓</button>
+        </div>
+
+        <label class="field">
+          <span>Show</span>
+          <select id="completed-filter">
+            <option value="" selected>All</option>
+            <option value="false">Active</option>
+            <option value="true">Completed</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>From</span>
+          <input type="date" id="from">
+        </label>
+
+        <label class="field">
+          <span>To</span>
+          <input type="date" id="to">
+        </label>
+
+        <div class="field field-action">
+          <button id="reset-btn" class="btn btn-ghost" type="button">Reset</button>
+        </div>
+      </section>
+
+      <!-- ── Task list ────────────────────────────────────────── -->
+      <section class="panel" aria-labelledby="list-title">
+        <div class="list-head">
+          <h2 id="list-title" class="panel-title">Your tasks</h2>
+          <p id="stats" class="stats" aria-live="polite"></p>
+        </div>
+
+        <!-- aria-live region: screen readers announce list changes -->
+        <ul id="task-list" class="task-list" aria-live="polite"></ul>
+
+        <div id="empty-state" class="empty" hidden>
+          <p class="empty-mark">🎉</p>
+          <p>No tasks here. Add one above!</p>
+        </div>
+
+        <div id="loading" class="loading" hidden>
+          <span class="spinner" aria-hidden="true"></span> Loading…
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      Go · PostgreSQL · Docker · Prometheus/Grafana —
+      <a href="/metrics" target="_blank" rel="noopener">metrics</a>
+    </footer>
+  </div>
+
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

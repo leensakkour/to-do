@@ -1,0 +1,60 @@
+# ============================================================================
+# alerts.yml — ALERTING RULES (the "what should wake us up" question).
+#
+# Prometheus evaluates these expressions continuously; when a condition
+# holds for `for:` duration, the rule becomes FIRING. Alertmanager (a
+# separate component — out of scope here) would route it to Slack/PagerDuty.
+#
+# Viewing: Prometheus UI → Alerts. We ship one real rule so you can see
+# the state machine: Inactive → Pending → Firing.
+# ============================================================================
+
+groups:
+  - name: todo-app
+    rules:
+      # 1) The app is not reachable — scrape failing = process/container dead.
+      - alert: AppDown
+        expr: up{job="todo-app"} == 0
+        for: 1m                # must hold for 1m (avoids flapping on a blip)
+        labels:
+          severity: critical
+        annotations:
+          summary: "todo-app target is down"
+          description: "Prometheus cannot scrape {{ $labels.instance }} for 1 minute."
+
+      # 2) Sustained server errors — the classic RED "Errors" signal.
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_requests_total{job="todo-app", status=~"5.."}[5m]))
+            /
+          sum(rate(http_requests_total{job="todo-app"}[5m]))
+            > 0.05
+        for: 2m                # 5xx ratio above 5% for two minutes
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 5% of requests are failing"
+          description: "5xx ratio is {{ $value | humanizePercentage }}."
+
+      # 3) Slow requests — p95 above 1s.
+      - alert: SlowRequests
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(http_request_duration_seconds_bucket{job="todo-app"}[5m]))
+            by (le)
+          ) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 latency above 1s"
+          description: "95th percentile is {{ $value }}s."
+
+      # 4) Not ready — database likely unreachable.
+      - alert: AppNotReady
+        expr: app_ready == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "app_ready is 0 — the database is unreachable"

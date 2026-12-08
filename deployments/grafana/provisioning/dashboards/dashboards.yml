@@ -1,0 +1,16 @@
+# ============================================================================
+# dashboards.yml — tells Grafana where to find dashboard JSON files.
+# ============================================================================
+
+apiVersion: 1
+
+providers:
+  - name: default
+    folder: ""                     # root folder in the sidebar
+    type: file
+    disableDeletion: false         # UI edits are allowed, then overwritten
+    updateIntervalSeconds: 30      # re-read JSON every 30s (live reload!)
+    allowUiUpdates: true
+    options:
+      # Path INSIDE the grafana container (mounted from ./deployments/grafana/dashboards)
+      path: /var/lib/grafana/dashboards

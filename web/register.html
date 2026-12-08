@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register — Tasks</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>">
+</head>
+<body class="auth-body">
+  <main class="auth-card">
+    <div class="brand brand-center">
+      <span class="brand-mark">✓</span>
+      <h1>Tasks</h1>
+    </div>
+    <h2 class="auth-title">Create your account</h2>
+
+    <div id="banner" class="banner" hidden role="alert"></div>
+
+    <form id="register-form" class="auth-form" novalidate>
+      <label class="field">
+        <span>Username</span>
+        <input type="text" name="username" autocomplete="username" required
+               minlength="3" maxlength="50" placeholder="alice_dev">
+        <small class="err" data-for="username"></small>
+      </label>
+
+      <label class="field">
+        <span>Email</span>
+        <input type="email" name="email" autocomplete="email" required
+               placeholder="alice@example.com">
+        <small class="err" data-for="email"></small>
+      </label>
+
+      <label class="field">
+        <span>Password</span>
+        <input type="password" name="password" autocomplete="new-password"
+               required minlength="8" maxlength="72"
+               placeholder="At least 8 characters">
+        <small class="err" data-for="password"></small>
+      </label>
+
+      <button class="btn btn-primary btn-block" type="submit">Sign up</button>
+    </form>
+
+    <p class="auth-switch">
+      Already registered? <a href="/login">Log in</a>
+    </p>
+  </main>
+
+  <script type="module" src="/static/js/auth.js"></script>
+</body>
+</html>

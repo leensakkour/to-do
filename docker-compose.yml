@@ -1,0 +1,128 @@
+# ============================================================================
+# docker-compose.yml — FOUR SERVICES, ONE COMMAND:  docker compose up --build
+#
+# COMPOSE IS TO CONTAINERS WHAT A MAKEFILE IS TO SCRIPTS:
+# you declare the final state (services, images, networks, volumes) and
+# compose builds a graph, starts things in dependency order, wires them onto
+# a shared private network, and gives everything stable DNS names.
+#
+# KEY CONCEPTS USED BELOW:
+#   build:            compile an image from ./Dockerfile
+#   depends_on:       start-order graph (with condition: service_healthy,
+#                     we wait for PostgreSQL's HEALTHCHECK, not just boot)
+#   environment:      env vars injected into the container (config!)
+#   volumes:          named, PERSISTENT data — survives `compose down`
+#   ports:            publish a container port to the HOST
+#   healthcheck:      "is this process actually working?" (not just running)
+# ============================================================================
+
+services:
+  # ---------- 1. PostgreSQL -------------------------------------------------
+  db:
+    image: postgres:16-alpine # official image, ~90MB (alpine variant)
+    restart: unless-stopped    # restart on crash, unless manually stopped
+    environment:
+      # These three are read by the postgres entrypoint at FIRST boot to
+      # create the database and superuser. Changing them later has no
+      # effect (data already exists) — a classic gotcha.
+      POSTGRES_USER: todo
+      POSTGRES_PASSWORD: todo
+      POSTGRES_DB: todo
+      # Store UTC so every timestamp is comparable regardless of host TZ.
+      PGTZ: UTC
+    ports:
+      # Published so YOU can inspect data with a local psql/GUI client.
+      # The app talks to it over the internal network (db:5432) instead.
+      - "5432:5432"
+    volumes:
+      # NAMED volume (not a bind mount): Docker manages the location;
+      # data survives `docker compose down`. Removing a container does NOT
+      # remove the volume — your data outlives its container.
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # healthcheck = a command Docker runs periodically. `-t 2` fails fast.
+      # It gates `depends_on: condition: service_healthy` for the app.
+      test: ["CMD-SHELL", "pg_isready -U todo -d todo -t 2"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s        # grace period while PostgreSQL initializes
+
+  # ---------- 2. The Go application ---------------------------------------
+  app:
+    build:
+      context: .               # send the project root as build context
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        # NOT just `depends_on: db` — that waits for CONTAINER START, not
+        # for PostgreSQL to accept queries. service_healthy waits for the
+        # healthcheck. (Our Go code ALSO retries, defense in depth.)
+        condition: service_healthy
+    environment:
+      ENV: production          # JSON logs instead of human-readable text
+      ADDR: ":8080"
+      # SERVICE DNS, EXPLAINED: compose puts every service on one bridge
+      # network where each name resolves — "db" becomes the container's IP.
+      # This is why containers should NEVER hardcode IPs (they change).
+      DATABASE_URL: postgres://todo:todo@db:5432/todo?sslmode=disable
+      SESSION_TTL: 168h
+      SHUTDOWN_TIMEOUT: 10s
+      DB_MAX_CONNS: "10"
+      # Session cookies: FALSE because we serve plain http:// locally.
+      # Set true ONLY when the app is reached over HTTPS — browsers silently
+      # drop Secure cookies on http, which logs every user out instantly.
+      COOKIE_SECURE: "false"
+    ports:
+      - "8080:8080"            # host:container — the app you open in a browser
+    healthcheck:
+      # busybox wget ships with alpine — no curl needed.
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  # ---------- 3. Prometheus (metrics storage + querying) -------------------
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    restart: unless-stopped
+    command:
+      # --config.file: scrape config (what to poll, how often)
+      # --storage.tsdb.path: where time-series data lives (volume!)
+      # --web.enable-lifecycle: allows `POST /-/reload` for hot reloads
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.enable-lifecycle'
+    volumes:
+      - ./deployments/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro # read-only
+      - ./deployments/prometheus/rules:/etc/prometheus/rules:ro
+      - promdata:/prometheus
+    ports:
+      - "9090:9090"            # Prometheus UI: query with PromQL by hand
+
+  # ---------- 4. Grafana (dashboards over Prometheus) ----------------------
+  grafana:
+    image: grafana/grafana:11.1.0
+    restart: unless-stopped
+    environment:
+      # Bootstrap credentials for the FIRST login (change for real deploys).
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      # PROVISIONING = config-as-code: datasources and dashboards appear
+      # automatically on first boot — no clicking through a UI setup wizard.
+      - ./deployments/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deployments/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana   # users, settings, dashboard edits
+    ports:
+      - "3000:3000"            # Grafana UI: admin / admin
+
+# Named volumes live at the top level so they're shared by reference
+# (`pgdata` above), and `docker volume ls` shows them.
+volumes:
+  pgdata:
+  promdata:
+  grafanadata:
